@@ -1,0 +1,453 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
+  <title>本日家課表</title>
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!--
+    HEIC converter.
+
+    IMPORTANT:
+    Download heic2any.min.js and put it here:
+
+        /lib/heic2any.min.js
+
+    WARNING: A token embedded in public HTML is visible to all visitors.
+  -->
+  <script src="./lib/heic2any.min.js"></script>
+
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@500;600;700&family=Noto+Sans+TC:wght@400;500;700;900&display=swap"
+    rel="stylesheet"
+  />
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Noto Sans TC"', 'Inter', 'sans-serif'],
+          },
+        },
+      },
+    };
+  </script>
+<style>.viewer{position:fixed;inset:0;background:#252d3eF5;color:#fff;display:flex;flex-direction:column;z-index:10;backdrop-filter:blur(6px)}[hidden]{display:none!important}.bar{background:#141c2c;display:flex;align-items:center;justify-content:space-between;padding:8px 12px;gap:8px;font-weight:bold}.back{background:#e11d48;color:white}.content{flex:1;overflow:auto;display:flex;flex-direction:column;align-items:center;justify-content:safe center;padding:20px;gap:12px}.panel{width:min(100%,420px);background:#1c2636;border:1px solid #394456;border-radius:16px;padding:20px;text-align:center}.panel p{margin:8px 0}.warning{color:#fbbf24;font-weight:bold}.english{color:#cbd5e1;font-size:14px}.drop{display:block;border:1px dashed #64748b;border-radius:12px;padding:18px;margin:16px 0;cursor:pointer}.drop small{display:block;color:#cbd5e1;margin-top:6px}.upload{background:#5142df;color:white;width:100%}.preview{max-width:100%;max-height:240px;object-fit:contain;margin-bottom:12px}.homeworkImage{max-width:100%;max-height:calc(100vh - 125px);object-fit:contain;border-radius:8px}.status{white-space:pre-wrap;overflow-wrap:anywhere;font-size:14px;color:#fbbf24}progress{width:100%;margin-top:10px}.secondary{background:#394456;color:white}.tokenDialog{border:1px solid #64748b;border-radius:14px;padding:20px;width:min(90%,420px);background:#1c2636;color:white}.tokenDialog::backdrop{background:#0009}.tokenDialog input{width:100%;padding:10px;margin:10px 0;border-radius:8px;border:1px solid #64748b}.tokenDialog menu{display:flex;justify-content:flex-end;gap:8px;padding:0}.notice{background:#fffbed;border:1px solid #f0df91;border-radius:16px;padding:12px 14px;margin-bottom:10px;color:#754722;font-size:14px;line-height:1.5}.notice small{display:block;margin-top:4px;font-size:12px}.viewer button,.tokenDialog button{cursor:pointer;border:0;border-radius:9px;padding:8px 12px;font-weight:bold}.viewer button:disabled{opacity:.5;cursor:wait}</style>
+</head>
+
+<body class="bg-slate-50/70 text-slate-800 antialiased p-2 sm:p-3">
+
+  <!-- =========================================================
+       MAIN
+  ========================================================== -->
+
+  <main class="w-full max-w-2xl mx-auto">
+
+    <!-- Header -->
+    <header
+      class="bg-white rounded-2xl shadow-sm border border-slate-200/80
+             px-3.5 py-2.5 sm:px-4 sm:py-3 mb-2.5"
+    >
+
+      <div class="flex flex-wrap items-center justify-between gap-2">
+
+        <!-- Title -->
+        <div class="flex items-center gap-2">
+
+          <div
+            class="w-8 h-8 rounded-xl bg-indigo-600 text-white
+                   flex items-center justify-center shadow-sm shrink-0"
+          >
+            <svg
+              xmlns="http://www.w3.org/2000/svg"
+              class="w-4 h-4"
+              fill="none"
+              viewBox="0 0 24 24"
+              stroke="currentColor"
+              stroke-width="2"
+            >
+              <path
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                d="M12 6.253v13m0-13C10.832 5.477
+                   9.246 5 7.5 5S4.168 5.477 3 6.253v13
+                   C4.168 18.477 5.754 18 7.5 18s3.332.477
+                   4.5 1.253m0-13C13.168 5.477 14.754 5
+                   16.5 5c1.747 0 3.332.477 4.5 1.253v13
+                   C19.832 18.477 18.247 18 16.5 18
+                   c-1.746 0-3.332.477-4.5 1.253"
+              />
+            </svg>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-1.5 sm:gap-2">
+
+            <h1
+              class="text-lg sm:text-xl font-black tracking-tight text-slate-900"
+            >
+              本日家課表
+            </h1>
+
+            <span
+              id="formattedDateDisplay"
+              class="inline-flex items-center px-2.5 py-0.5
+                     rounded-full text-xs sm:text-sm font-bold
+                     bg-indigo-50 text-indigo-700 border border-indigo-100"
+            >
+              載入中...
+            </span>
+
+          </div>
+        </div>
+
+        <!-- Date -->
+        <div class="flex items-center gap-1.5">
+
+          <input
+            type="date"
+            id="datePicker"
+            aria-label="選擇家課表日期"
+            class="px-2.5 py-1 rounded-lg border border-slate-300
+                   bg-white text-slate-800 text-xs sm:text-sm
+                   font-semibold focus:outline-none focus:ring-2
+                   focus:ring-indigo-500 focus:border-indigo-500
+                   transition cursor-pointer"
+          />
+
+          <button
+            type="button"
+            id="todayBtn"
+            class="px-2.5 py-1 rounded-lg bg-slate-800
+                   hover:bg-slate-700 active:scale-95
+                   text-white text-xs sm:text-sm font-bold
+                   transition cursor-pointer"
+          >
+            今天
+          </button>
+
+        </div>
+
+      </div>
+    </header>
+
+
+    <section class="notice"><p>由於E-class平台正暫停服務，為方便家長查看學生是日家課，本校現於校網特設是日家課表，以應付是次突發事件。</p><small>Due to the temporary service suspension of the eClass platform, the school has posted today's homework list on the school website for parents' convenience in response to this unexpected incident.</small></section>
+    <!-- Class Grid -->
+    <section
+      aria-label="小一至小六班別列表"
+      class="bg-white rounded-2xl shadow-sm
+             border border-slate-200/80 p-2.5 sm:p-3.5"
+    >
+
+      <div
+        id="classGridContainer"
+        class="space-y-1.5 sm:space-y-2"
+      ></div>
+
+    </section>
+
+  </main>
+<section class="viewer" id="viewer" hidden><div class="bar"><span id="viewerTitle"></span><button class="back" id="back">✕ 返回</button></div><div class="content"><p id="loading" hidden>正在載入家課…</p><img id="homeworkImage" class="homeworkImage" alt="家課圖片" hidden><div class="panel" id="panel" hidden><p class="warning" id="message">本日家課尚未上傳，請稍後再查閱。</p><p class="english" id="english">Today's homework has not been uploaded yet. Please check it later.</p><label class="drop" id="drop" for="file">選擇或拖放家課圖片<small>JPG · PNG · WebP · HEIC · HEIF</small></label><input id="file" type="file" accept="image/jpeg,image/png,image/webp,image/heic,image/heif,.heic,.heif" hidden><img id="preview" class="preview" alt="預覽" hidden><p id="filename"></p><button class="upload" id="upload" disabled>上傳家課 Upload</button><progress id="progress" max="100" value="0" hidden></progress><p class="status" id="status" role="status"></p></div></div></section>
+
+
+<script>
+
+'use strict';
+const GITHUB_OWNER = 'Ahchinanson';
+const GITHUB_REPO = 'CKCPS-Homework';
+const GITHUB_BRANCH = 'main';
+const HOMEWORK_ROOT = 'homework';
+const GITHUB_TOKEN = 'git_token'; // WARNING: public credential if deployed
+    const GRADE_ROWS = [
+
+      {
+        gradeName: "小一",
+
+        badgeClass:
+          "bg-rose-100 text-rose-700 border-rose-200",
+
+        btnClass:
+          "bg-rose-50/70 hover:bg-rose-500 text-rose-900 " +
+          "hover:text-white border-rose-200 " +
+          "hover:border-rose-500 shadow-rose-100/60",
+
+        classes: [
+          "1A",
+          "1F",
+          "1G",
+          "1H",
+          null
+        ]
+      },
+
+      {
+        gradeName: "小二",
+
+        badgeClass:
+          "bg-amber-100 text-amber-800 border-amber-200",
+
+        btnClass:
+          "bg-amber-50/70 hover:bg-amber-500 text-amber-900 " +
+          "hover:text-white border-amber-200 " +
+          "hover:border-amber-500 shadow-amber-100/60",
+
+        classes: [
+          "2A",
+          "2F",
+          "2G",
+          "2H",
+          null
+        ]
+      },
+
+      {
+        gradeName: "小三",
+
+        badgeClass:
+          "bg-emerald-100 text-emerald-800 border-emerald-200",
+
+        btnClass:
+          "bg-emerald-50/70 hover:bg-emerald-600 text-emerald-900 " +
+          "hover:text-white border-emerald-200 " +
+          "hover:border-emerald-600 shadow-emerald-100/60",
+
+        classes: [
+          "3A",
+          "3F",
+          "3G",
+          null,
+          null
+        ]
+      },
+
+      {
+        gradeName: "小四",
+
+        badgeClass:
+          "bg-sky-100 text-sky-800 border-sky-200",
+
+        btnClass:
+          "bg-sky-50/70 hover:bg-sky-600 text-sky-900 " +
+          "hover:text-white border-sky-200 " +
+          "hover:border-sky-600 shadow-sky-100/60",
+
+        classes: [
+          "4A",
+          "4B",
+          "4F",
+          "4G",
+          null
+        ]
+      },
+
+      {
+        gradeName: "小五",
+
+        badgeClass:
+          "bg-indigo-100 text-indigo-800 border-indigo-200",
+
+        btnClass:
+          "bg-indigo-50/70 hover:bg-indigo-600 text-indigo-900 " +
+          "hover:text-white border-indigo-200 " +
+          "hover:border-indigo-600 shadow-indigo-100/60",
+
+        classes: [
+          "5A",
+          "5B",
+          "5F",
+          "5G",
+          null
+        ]
+      },
+
+      {
+        gradeName: "小六",
+
+        badgeClass:
+          "bg-purple-100 text-purple-800 border-purple-200",
+
+        btnClass:
+          "bg-purple-50/70 hover:bg-purple-600 text-purple-900 " +
+          "hover:text-white border-purple-200 " +
+          "hover:border-purple-600 shadow-purple-100/60",
+
+        classes: [
+          "6A",
+          "6B",
+          "6C",
+          "6F",
+          "6G"
+        ]
+      }
+
+    ];
+
+
+
+const $=id=>document.getElementById(id);let target='',selectedBlob=null,previewUrl='',busy=false,version=0,exists=false;const recentImages=new Map();
+function today(){const d=new Date();return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;}
+function dateText(){const [y,m,d]=$('datePicker').value.split('-').map(Number);return `${y}年${m}月${d}日 (星期${'日一二三四五六'[new Date(y,m-1,d).getDay()]})`;}
+function updateDate(){$('formattedDateDisplay').textContent=dateText();}
+$('datePicker').value=today();updateDate();$('datePicker').onchange=()=>{if(!$('datePicker').value)$('datePicker').value=today();updateDate();};$('todayBtn').onclick=()=>{$('datePicker').value=today();updateDate();};
+const classGridContainer = $("classGridContainer");
+    function renderClassGrid() {
+
+      classGridContainer.innerHTML = "";
+
+      GRADE_ROWS.forEach(
+        row => {
+
+          const rowWrapper =
+            document.createElement(
+              "div"
+            );
+
+          rowWrapper.className =
+            "flex items-center gap-1.5 sm:gap-2";
+
+
+          /* Grade label */
+
+          const gradeLabel =
+            document.createElement(
+              "div"
+            );
+
+          gradeLabel.className =
+            `inline-flex items-center justify-center
+             w-11 sm:w-14 py-1.5 sm:py-2 px-1
+             rounded-xl border text-xs sm:text-sm
+             font-black shrink-0
+             ${row.badgeClass}`;
+
+          gradeLabel.textContent =
+            row.gradeName;
+
+          rowWrapper.appendChild(
+            gradeLabel
+          );
+
+
+          /* 5-column grid */
+
+          const cellsGrid =
+            document.createElement(
+              "div"
+            );
+
+          cellsGrid.className =
+            "grid grid-cols-5 gap-1.5 sm:gap-2 flex-grow";
+
+
+          row.classes.forEach(
+            className => {
+
+              if (!className) {
+
+                const placeholder =
+                  document.createElement(
+                    "div"
+                  );
+
+                placeholder.className =
+                  "w-full py-1.5 sm:py-2 " +
+                  "rounded-xl border border-dashed " +
+                  "border-slate-200/70 " +
+                  "bg-slate-50/40";
+
+                cellsGrid.appendChild(
+                  placeholder
+                );
+
+                return;
+              }
+
+
+              const button =
+                document.createElement(
+                  "button"
+                );
+
+              button.type =
+                "button";
+
+              button.textContent =
+                className;
+
+              button.dataset.className =
+                className;
+
+              button.className =
+                `relative w-full py-1.5 sm:py-2 px-1
+                 rounded-xl border text-sm sm:text-base
+                 font-extrabold tracking-wide
+                 transition-all duration-150
+                 active:scale-95 cursor-pointer
+                 select-none
+                 ${row.btnClass}`;
+
+
+              
+
+
+              button.addEventListener(
+                "click",
+                () => {
+
+                  openClass(
+                    className
+                  );
+
+                }
+              );
+
+
+              cellsGrid.appendChild(
+                button
+              );
+
+            }
+          );
+
+
+          rowWrapper.appendChild(
+            cellsGrid
+          );
+
+          classGridContainer.appendChild(
+            rowWrapper
+          );
+
+        }
+      );
+    }
+
+
+
+renderClassGrid();
+function imagePath(cls){return [HOMEWORK_ROOT,$('datePicker').value.replaceAll('-','').slice(2),cls+'.jpg'].filter(Boolean).join('/');}
+function encoded(path){return path.split('/').map(encodeURIComponent).join('/');}
+function publicUrl(){return './'+encoded(target)+'?v='+Date.now();}
+function clearPreview(){if(previewUrl)URL.revokeObjectURL(previewUrl);previewUrl='';selectedBlob=null;$('preview').hidden=true;$('preview').removeAttribute('src');$('file').value='';$('filename').textContent='';$('upload').disabled=true;}
+function displayHomework(url){exists=true;$('panel').hidden=true;$('loading').hidden=true;$('homeworkImage').src=url;$('homeworkImage').hidden=false;}
+function showPanel(){$('panel').hidden=false;$('message').textContent='本日家課尚未上傳，請稍後再查閱。';$('english').textContent="Today's homework has not been uploaded yet. Please check it later.";}
+async function openClass(cls){const seq=++version;target=imagePath(cls);exists=false;clearPreview();$('status').textContent='';$('progress').hidden=true;$('viewerTitle').textContent=`${cls} 班家課表・${dateText()}`;$('viewer').hidden=false;$('panel').hidden=true;$('homeworkImage').hidden=true;$('loading').hidden=false;const url=publicUrl();try{if(recentImages.has(target)){displayHomework(recentImages.get(target));return;}let r=await fetch(url,{cache:'no-store'});if(r.status===404){const raw=`https://raw.githubusercontent.com/${encodeURIComponent(GITHUB_OWNER)}/${encodeURIComponent(GITHUB_REPO)}/${encodeURIComponent(GITHUB_BRANCH)}/${encoded(target)}?v=${Date.now()}`;try{const fallback=await fetch(raw,{cache:'no-store'});if(fallback.ok)r=fallback;}catch{}}if(seq!==version)return;if(r.status===404){showPanel();return;}if(!r.ok)throw Error('讀取失敗 HTTP '+r.status);if(!(r.headers.get('content-type')||'').startsWith('image/'))throw Error('伺服器未返回圖片');displayHomework(r.url||url);}catch(e){if(seq===version){showPanel();$('message').textContent='未能確認家課圖片';$('english').textContent='Unable to verify the homework image.';$('status').textContent=e.message;}}finally{if(seq===version)$('loading').hidden=true;}}
+$('back').onclick=()=>{if(busy)return;++version;clearPreview();$('viewer').hidden=true;};
+async function toJpeg(file){let blob=file;if(/\.(heic|heif)$/i.test(file.name)||/image\/(heic|heif)/i.test(file.type)){if(typeof heic2any!=='function')throw Error('HEIC library not loaded: lib/heic2any.min.js');try{const result=await heic2any({blob:file,toType:'image/jpeg',quality:0.95});blob=Array.isArray(result)?result[0]:result;}catch(e){throw Error('HEIC conversion failed: '+(e.message||String(e)));}}const url=URL.createObjectURL(blob);try{const img=new Image();await new Promise((res,rej)=>{img.onload=res;img.onerror=()=>rej(Error('無法讀取圖片'));img.src=url;});const scale=Math.min(1,1800/Math.max(img.naturalWidth,img.naturalHeight));const canvas=document.createElement('canvas');canvas.width=Math.max(1,Math.round(img.naturalWidth*scale));canvas.height=Math.max(1,Math.round(img.naturalHeight*scale));const ctx=canvas.getContext('2d');ctx.fillStyle='white';ctx.fillRect(0,0,canvas.width,canvas.height);ctx.drawImage(img,0,0,canvas.width,canvas.height);return await new Promise((res,rej)=>canvas.toBlob(b=>b?res(b):rej(Error('JPEG conversion failed')),'image/jpeg',0.85));}finally{URL.revokeObjectURL(url);}}
+async function selectFile(file){if(!file||busy)return;clearPreview();if(file.size>20*1024*1024){$('status').textContent='檔案太大，請選擇 20MB 或以下的圖片。';return;}busy=true;$('filename').textContent=file.name;$('status').textContent='正在轉換圖片…';try{selectedBlob=await toJpeg(file);previewUrl=URL.createObjectURL(selectedBlob);$('preview').src=previewUrl;$('preview').hidden=false;$('upload').disabled=false;$('status').textContent='圖片已準備好';}catch(e){$('status').textContent=e.message;}finally{busy=false;}}
+$('file').onchange=e=>selectFile(e.target.files[0]);$('drop').ondragover=e=>e.preventDefault();$('drop').ondrop=e=>{e.preventDefault();selectFile(e.dataTransfer.files[0]);};
+function base64(blob){return new Promise((res,rej)=>{const reader=new FileReader();reader.onload=()=>res(String(reader.result).split(',')[1]);reader.onerror=()=>rej(Error('File read failed'));reader.readAsDataURL(blob);});}
+async function apiError(r,stage){let msg='';try{msg=(await r.json()).message||'';}catch{}return Error(`${stage}: HTTP ${r.status} ${msg}`);}
+$('upload').onclick=async()=>{if(busy||!selectedBlob)return;busy=true;$('upload').disabled=true;$('progress').hidden=false;$('progress').removeAttribute('value');try{if(GITHUB_OWNER.startsWith('YOUR_')||GITHUB_REPO.startsWith('YOUR_'))throw Error('Please configure GITHUB_OWNER and GITHUB_REPO in index.html');const token=GITHUB_TOKEN.trim();if(!token||token==='YOUR_GITHUB_TOKEN')throw Error('請由 IT 設定 GITHUB_TOKEN');const headers={Authorization:'Bearer '+token,Accept:'application/vnd.github+json','Content-Type':'application/json','X-GitHub-Api-Version':'2022-11-28'};const repo=`https://api.github.com/repos/${encodeURIComponent(GITHUB_OWNER)}/${encodeURIComponent(GITHUB_REPO)}`;$('status').textContent='正在檢查 GitHub 儲存庫…';const check=await fetch(repo,{headers});if(!check.ok)throw await apiError(check,'Repository check');const branch=await fetch(repo+'/branches/'+encodeURIComponent(GITHUB_BRANCH),{headers});if(!branch.ok)throw await apiError(branch,'Branch check');const url=repo+'/contents/'+encoded(target);const old=await fetch(url+'?ref='+encodeURIComponent(GITHUB_BRANCH),{headers,cache:'no-store'});const payload={message:'Upload homework '+target,branch:GITHUB_BRANCH,content:await base64(selectedBlob)};if(old.ok){throw Error('家課圖片已存在，不可覆蓋。');}else if(old.status!==404)throw await apiError(old,'File check');$('status').textContent='正在上傳至 GitHub…';const r=await fetch(url,{method:'PUT',headers,body:JSON.stringify(payload)});if(!r.ok)throw await apiError(r,'Upload');$('progress').value=100;$('status').textContent='上傳成功！GitHub Pages 更新可能需要數分鐘。';const dataUrl='data:image/jpeg;base64,'+payload.content;recentImages.set(target,dataUrl);displayHomework(dataUrl);clearPreview();}catch(e){$('status').textContent=e.message;$('progress').value=0;}finally{busy=false;$('upload').disabled=!selectedBlob;if(!$('progress').hasAttribute('value'))$('progress').value=0;}};
+
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('viewer').hidden&&!busy)$('back').click();});
+</script>
+</body></html>
